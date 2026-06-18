@@ -1,0 +1,131 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Enumerar hojas</title>
+    <style>
+      body {
+        font-family: Arial;
+        margin: 0;
+        padding: 0;
+        background: #f5f5f5;
+      }
+
+      /* Navbar */
+      nav {
+        background: #111827;
+        padding: 0;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        color: white;
+      }
+
+      .nav-brand {
+        padding: 15px 20px;
+        font-size: 18px;
+        font-weight: bold;
+      }
+
+      .nav-links {
+        display: flex;
+        gap: 0;
+        list-style: none;
+        margin: 0;
+        padding: 0;
+      }
+
+      .nav-links a {
+        color: white;
+        text-decoration: none;
+        padding: 15px 20px;
+        display: block;
+        transition: background 0.3s;
+      }
+
+      .nav-links a:hover {
+        background: #1f2937;
+      }
+
+      .nav-links a.active {
+        background: #0ea5e9;
+        border-bottom: 3px solid #0284c7;
+      }
+
+      header {
+        padding: 15px 20px;
+        background: white;
+        border-bottom: 1px solid #e5e7eb;
+      }
+
+      .content {
+        padding: 20px;
+      }
+
+      button {
+        padding: 10px 15px;
+        background: #0ea5e9;
+        color: white;
+        border: none;
+        cursor: pointer;
+        border-radius: 4px;
+      }
+
+      button:hover {
+        background: #0284c7;
+      }
+
+      pre {
+        background: #f4f4f4;
+        padding: 15px;
+        white-space: pre-wrap;
+        border: 1px solid #ddd;
+        border-radius: 4px;
+      }
+    </style>
+  </head>
+
+  <body>
+    <nav>
+      <div class="nav-brand">📊 Manpower</div>
+      <ul class="nav-links">
+        <li><a href="index.html">Visor Distribuidores</a></li>
+        <li><a href="example2.html" class="active">Enumerar Hojas</a></li>
+      </ul>
+    </nav>
+
+    <header>
+      <h3 style="margin: 0">Enumerar Hojas</h3>
+    </header>
+
+    <div class="content">
+      <button onclick="listar()">Buscar hojas</button>
+
+      <pre id="out"></pre>
+    </div>
+
+    <script>
+      const SHEET_ID = "1rHfeihcMROOFLMRmJLclzfM_NQxblxu3QPucnbhPmAw";
+
+      function listar() {
+        window.cb = function (r) {
+          try {
+            const cols = r.table.cols;
+
+            const out = document.getElementById("out");
+
+            out.textContent = JSON.stringify(r, null, 2);
+          } catch (e) {
+            document.getElementById("out").textContent = e.message;
+          }
+        };
+
+        const s = document.createElement("script");
+
+        s.src = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?tqx=responseHandler:cb`;
+
+        document.body.appendChild(s);
+      }
+    </script>
+  </body>
+</html>

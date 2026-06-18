@@ -1,0 +1,366 @@
+<!doctype html>
+<html>
+
+<head>
+  <meta charset="utf-8" />
+
+  <title>Visor de Sheets</title>
+
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial;
+      background: #f4f4f4;
+    }
+
+    header {
+      background: #111827;
+      color: white;
+      padding: 15px;
+    }
+
+    .toolbar {
+      padding: 12px;
+      background: white;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .sheet-picker {
+      position: relative;
+      width: 260px;
+    }
+
+    .sheet-picker input {
+      width: 100%;
+      box-sizing: border-box;
+      padding: 10px;
+    }
+
+    .sheet-dropdown {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      max-height: 220px;
+      overflow: auto;
+      background: white;
+      border: 1px solid #ccc;
+      border-top: none;
+      box-shadow: 0 10px 18px rgba(0, 0, 0, 0.12);
+      z-index: 20;
+      display: none;
+    }
+
+    .sheet-option {
+      padding: 10px;
+      cursor: pointer;
+    }
+
+    .sheet-option:hover {
+      background: #f2f2f2;
+    }
+
+    input {
+      padding: 10px;
+    }
+
+    button {
+      padding: 10px;
+      cursor: pointer;
+    }
+
+    #progress {
+      height: 6px;
+      background: #ddd;
+    }
+
+    #bar {
+      height: 100%;
+      width: 0;
+      background: #2563eb;
+      transition: 0.2s;
+    }
+
+    #info {
+      padding: 10px;
+      background: white;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      background: white;
+    }
+
+    th {
+      position: sticky;
+      top: 0;
+
+      background: #1f2937;
+
+      color: white;
+
+      padding: 8px;
+    }
+
+    td {
+      padding: 8px;
+
+      border-bottom: 1px solid #ddd;
+
+      white-space: nowrap;
+    }
+
+    tr:hover {
+      background: #f0f0f0;
+    }
+
+    .tablewrap {
+      overflow: auto;
+
+      height: 80vh;
+    }
+  </style>
+</head>
+
+<body>
+  <header>
+    <h2>Visor Completo</h2>
+  </header>
+
+  <div id="progress">
+    <div id="bar"></div>
+  </div>
+
+  <div class="toolbar">
+    <button onclick="scan()">Buscar hojas</button>
+
+    <div class="sheet-picker">
+      <input id="sheetInput" placeholder="Seleccionar hoja..." oninput="filterSheetList()"
+        onclick="toggleSheetList(true)" autocomplete="off" />
+      <div id="sheetList" class="sheet-dropdown"></div>
+    </div>
+
+    <input id="search" placeholder="Buscar..." oninput="render()" />
+  </div>
+
+  <div id="info">Esperando...</div>
+
+  <div class="tablewrap">
+    <table>
+      <thead id="thead"></thead>
+
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <script>
+    const SHEET = "1rHfeihcMROOFLMRmJLclzfM_NQxblxu3QPucnbhPmAw";
+
+    const candidates = [
+      "Distrib. UNIRED",
+
+      "Distrib. WOM",
+
+      "Distrib. COLTEL",
+
+      "rechazos",
+
+      "FME",
+
+      "Hoja1",
+
+      "Base",
+
+      "Dashboard",
+
+      "Master",
+
+      "Tickets",
+
+      "Datos",
+
+      "Raw",
+
+      "Export",
+    ];
+
+    let allSheets = {};
+
+    let current = [];
+
+    async function query(sheet) {
+      return new Promise((resolve) => {
+        const cb = "cb" + Math.random().toString(36).slice(2);
+
+        window[cb] = function (r) {
+          try {
+            const cols = r.table.cols.map((x) => x.label);
+
+            const rows = r.table.rows.map((r) => r.c.map((v) => v?.v ?? ""));
+
+            resolve({
+              ok: true,
+
+              sheet,
+
+              cols,
+
+              rows,
+            });
+          } catch {
+            resolve({
+              ok: false,
+            });
+          }
+        };
+
+        const s = document.createElement("script");
+
+        s.src = `https://docs.google.com/spreadsheets/d/${SHEET}/gviz/tq?sheet=${encodeURIComponent(sheet)}&tqx=responseHandler:${cb}`;
+
+        document.body.appendChild(s);
+      });
+    }
+
+    async function scan() {
+      const dropdown = document.getElementById("sheetList");
+      const input = document.getElementById("sheetInput");
+
+      dropdown.innerHTML = "";
+      input.value = "";
+      input.dataset.sheet = "";
+
+      allSheets = {};
+
+      for (let i = 0; i < candidates.length; i++) {
+        const p = Math.round(((i + 1) * 100) / candidates.length);
+
+        document.getElementById("bar").style.width = p + "%";
+
+        const r = await query(candidates[i]);
+
+        if (r.ok && r.cols.length) {
+          allSheets[r.sheet] = r;
+
+          const option = document.createElement("div");
+          option.className = "sheet-option";
+          option.textContent = `${r.sheet} (${r.rows.length})`;
+          option.dataset.sheet = r.sheet;
+          option.addEventListener("click", () => selectSheet(r.sheet, option.textContent));
+
+          dropdown.appendChild(option);
+        }
+      }
+
+      document.getElementById("info").innerHTML =
+        Object.keys(allSheets).length + " hojas";
+    }
+
+    function filterSheetList() {
+      const query = document.getElementById("sheetInput").value.toLowerCase();
+      const dropdown = document.getElementById("sheetList");
+
+      Array.from(dropdown.children).forEach((option) => {
+        option.style.display =
+          !query || option.textContent.toLowerCase().includes(query)
+            ? ""
+            : "none";
+      });
+
+      dropdown.style.display = "block";
+    }
+
+    function selectSheet(sheet, label) {
+      current = allSheets[sheet] || [];
+      const input = document.getElementById("sheetInput");
+
+      input.value = label;
+      input.dataset.sheet = sheet;
+      document.getElementById("sheetList").style.display = "none";
+
+      render();
+    }
+
+    function toggleSheetList(show) {
+      document.getElementById("sheetList").style.display = show ? "block" : "none";
+    }
+
+    document.addEventListener("click", (event) => {
+      if (!event.target.closest(".sheet-picker")) {
+        document.getElementById("sheetList").style.display = "none";
+      }
+    });
+    function render() {
+      if (!current || !current.cols) {
+        document.getElementById("thead").innerHTML = "";
+        document.getElementById("tbody").innerHTML = "";
+        return;
+      }
+
+      const q = document.getElementById("search").value.toLowerCase();
+
+      document.getElementById("thead").innerHTML =
+        "<tr>" +
+        current.cols
+          .map((c) => `<th>${c}</th>`)
+
+          .join("") +
+        "</tr>";
+
+      let html = "";
+
+      let count = 0;
+
+      current.rows.forEach((r) => {
+        if (
+          !q ||
+          r
+            .join(" ")
+
+            .toLowerCase()
+
+            .includes(q)
+        ) {
+          count++;
+
+          html += "<tr>";
+
+          r.forEach((v) => {
+            html += `<td>${v}</td>`;
+          });
+
+          html += "</tr>";
+        }
+      });
+
+      document.getElementById("tbody").innerHTML = html;
+
+      document.getElementById("info").innerHTML = `
+
+Hoja:
+<b>
+
+${current.sheet}
+
+</b>
+
+|
+
+Filas:
+${count}
+
+|
+
+Columnas:
+${current.cols.length}
+
+`;
+    }
+  </script>
+</body>
+
+</html>

@@ -1,0 +1,8 @@
+{
+  "appId": "com.manpower.telecom",
+  "appName": "Manpower Telecom",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "https"
+  }
+}

@@ -1,0 +1,13 @@
+node_modules/
+dist/
+.gradle-home/
+.gradle/
+android/build/
+android/app/build/
+android/capacitor-cordova-android-plugins/build/
+android/capacitor-app/build/
+android/.idea/
+android/local.properties
+jdk17/
+jdk17.zip
+.DS_Store

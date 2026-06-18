@@ -1,0 +1,231 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <title>Verificar hojas + progreso</title>
+
+    <style>
+      body {
+        font-family: Arial;
+        padding: 20px;
+      }
+
+      button {
+        padding: 10px 16px;
+        cursor: pointer;
+      }
+
+      #progressWrap {
+        margin-top: 20px;
+        width: 100%;
+        height: 28px;
+        background: #e5e7eb;
+        border-radius: 999px;
+        overflow: hidden;
+        display: none;
+      }
+
+      #progressBar {
+        height: 100%;
+        width: 0%;
+        background: #2563eb;
+        transition: width 0.2s;
+      }
+
+      #progressText {
+        margin-top: 8px;
+        font-size: 14px;
+      }
+
+      .ok {
+        color: green;
+        margin-top: 10px;
+      }
+
+      .no {
+        color: red;
+        margin-top: 10px;
+      }
+
+      pre {
+        background: #f5f5f5;
+        padding: 10px;
+        overflow: auto;
+      }
+    </style>
+  </head>
+
+  <body>
+    <button onclick="scan()">Escanear hojas</button>
+
+    <div id="progressWrap">
+      <div id="progressBar"></div>
+    </div>
+
+    <div id="progressText"></div>
+
+    <hr />
+
+    <div id="out"></div>
+
+    <script>
+      const SHEET = "1rHfeihcMROOFLMRmJLclzfM_NQxblxu3QPucnbhPmAw";
+
+      const candidates = [
+        "Distrib. UNIRED",
+        "Distrib. WOM",
+        "Distrib. COLTEL",
+        "rechazos",
+
+        "Hoja1",
+        "Sheet1",
+
+        "Base",
+        "BASE",
+
+        "Datos",
+        "DATA",
+
+        "Raw",
+        "RAW",
+
+        "config",
+        "CONFIG",
+
+        "Dashboard",
+
+        "Resumen",
+
+        "Tickets",
+
+        "tickets",
+
+        "Sitios",
+
+        "sitios",
+
+        "Task",
+
+        "Tasks",
+
+        "Huawei",
+
+        "ETB",
+
+        "FME",
+
+        "Inventario",
+
+        "Export",
+
+        "Master",
+      ];
+
+      async function check(name) {
+        return new Promise((resolve) => {
+          const cb = "cb" + Math.random().toString(36).slice(2);
+
+          window[cb] = function (r) {
+            try {
+              const headers =
+                r?.table?.cols?.map((x) => x.label).filter(Boolean) || [];
+
+              resolve({
+                ok: headers.length > 0,
+
+                headers,
+
+                name,
+              });
+            } catch {
+              resolve({
+                ok: false,
+
+                name,
+              });
+            }
+          };
+
+          const s = document.createElement("script");
+
+          s.src = `https://docs.google.com/spreadsheets/d/${SHEET}/gviz/tq?sheet=${encodeURIComponent(name)}&tqx=responseHandler:${cb}`;
+
+          s.onerror = () =>
+            resolve({
+              ok: false,
+
+              name,
+            });
+
+          document.body.appendChild(s);
+
+          setTimeout(
+            () =>
+              resolve({
+                ok: false,
+
+                name,
+              }),
+
+            4000,
+          );
+        });
+      }
+
+      function setProgress(done, total) {
+        const p = Math.round((done * 100) / total);
+
+        document.getElementById("progressBar").style.width = p + "%";
+
+        document.getElementById("progressText").innerText =
+          `${done}/${total} (${p}%)`;
+      }
+
+      async function scan() {
+        const out = document.getElementById("out");
+
+        out.innerHTML = "";
+
+        document.getElementById("progressWrap").style.display = "block";
+
+        setProgress(0, candidates.length);
+
+        let done = 0;
+
+        for (const name of candidates) {
+          const r = await check(name);
+
+          done++;
+
+          setProgress(done, candidates.length);
+
+          const div = document.createElement("div");
+
+          if (r.ok) {
+            div.className = "ok";
+
+            div.innerHTML = `
+
+✓ ${r.name}
+
+<pre>
+
+${r.headers.slice(0, 10).join("\n")}
+
+</pre>
+
+`;
+          } else {
+            div.className = "no";
+
+            div.innerHTML = `✗ ${r.name}`;
+          }
+
+          out.appendChild(div);
+        }
+
+        document.getElementById("progressText").innerText += " — terminado";
+      }
+    </script>
+  </body>
+</html>
