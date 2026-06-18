@@ -1,44 +1,5 @@
 export const SHEET_ID = "1rHfeihcMROOFLMRmJLclzfM_NQxblxu3QPucnbhPmAw";
 
-const ticketFields = [
-  "Task Id",
-  "Title",
-  "Task Type",
-  "Task Status",
-  "SLA(min)",
-  "SLA",
-  "SLA Status",
-  "Category",
-  "SubCategory",
-  "Description",
-  "Region",
-  "Site ID",
-  "Site Name",
-  "Site Address",
-  "Department",
-  "City",
-  "FM Office",
-  "FME",
-  "FME Full Name",
-  "Accepted Operator",
-  "Accepted Time",
-  "Depart Operator",
-  "Depart Time",
-  "Arrive Operator",
-  "Arrive Time",
-  "Complete Operator",
-  "Complete Time",
-  "Complete Description",
-  "Complete Reason",
-  "Reject Operator",
-  "Reject Time",
-  "Reject Reason",
-  "Zona Asig",
-  "Zona Compl"
-];
-
-const ticketFilters = ["Task Status", "Region", "Department", "City", "FME"];
-
 export const sheetCandidates = [
   "Distrib. UNIRED",
   "Distrib. WOM",
@@ -46,46 +7,14 @@ export const sheetCandidates = [
   "rechazos",
   "FME",
   "Hoja1",
-  "Sheet1",
   "Base",
-  "BASE",
-  "Datos",
-  "DATA",
-  "Raw",
-  "RAW",
-  "config",
-  "CONFIG",
   "Dashboard",
-  "Resumen",
+  "Master",
   "Tickets",
-  "tickets",
-  "Sitios",
-  "sitios",
-  "Task",
-  "Tasks",
-  "Huawei",
-  "ETB",
-  "Inventario",
-  "Export",
-  "Master"
+  "Datos",
+  "Raw",
+  "Export"
 ];
-
-function keyFromSheet(sheet) {
-  return sheet.replaceAll(" ", "-").replaceAll(".", "").replaceAll("_", "-");
-}
-
-function ticketModule(sheet) {
-  return {
-    key: `tickets-${keyFromSheet(sheet)}`,
-    label: sheet,
-    sheet,
-    icon: "mdi-ticket-confirmation-outline",
-    color: "purple",
-    group: "tickets",
-    fields: ticketFields,
-    filters: ticketFilters
-  };
-}
 
 export const coreModules = {
   unired: {
@@ -193,19 +122,6 @@ export const coreModules = {
   }
 };
 
-const ticketSheets = sheetCandidates.filter((sheet) => !["Distrib. UNIRED", "Distrib. WOM", "Distrib. COLTEL", "rechazos", "FME"].includes(sheet));
-
-const generatedTicketModules = Object.fromEntries(
-  ticketSheets.map((sheet) => {
-    const module = ticketModule(sheet);
-    return [module.key, module];
-  })
-);
-
-export const modules = {
-  ...coreModules,
-  ...generatedTicketModules
-};
-
-export const moduleList = Object.values(modules);
-export const visibleNavigationModules = moduleList;
+export const modules = coreModules;
+export const visibleNavigationModules = Object.values(coreModules);
+export const moduleList = visibleNavigationModules;

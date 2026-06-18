@@ -7,7 +7,7 @@ export default defineConfig({
     vue(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ["app-icon.svg"],
+      includeAssets: ["favicon.ico", "android-icon-192x192.png", "apple-icon.png"],
       manifest: {
         name: "Manpower Telecom",
         short_name: "Manpower",
@@ -16,7 +16,10 @@ export default defineConfig({
         background_color: "#f8fafc",
         display: "standalone",
         start_url: "/",
-        icons: [{ src: "app-icon.svg", sizes: "any", type: "image/svg+xml", purpose: "any maskable" }]
+        icons: [
+          { src: "/android-icon-192x192.png", sizes: "192x192", type: "image/png", purpose: "any maskable" },
+          { src: "/android-icon-96x96.png", sizes: "96x96", type: "image/png", purpose: "any maskable" }
+        ]
       },
       workbox: {
         cleanupOutdatedCaches: true,

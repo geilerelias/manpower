@@ -9,7 +9,7 @@
     </div>
 
     <div class="metric-grid mb-4">
-      <MetricCard v-for="module in moduleList" :key="module.key" :label="`Total ${module.label}`" :value="data.metrics.byModule[module.key] || 0" :icon="module.icon" :color="module.color" />
+      <MetricCard v-for="module in visibleNavigationModules" :key="module.key" :label="`Total ${module.label}`" :value="data.metrics.byModule[module.key] || 0" :icon="module.icon" :color="module.color" />
       <MetricCard label="Departamentos" :value="data.metrics.departments" icon="mdi-map-marker-radius-outline" color="green" />
       <MetricCard label="Municipios" :value="data.metrics.municipalities" icon="mdi-city-variant-outline" color="amber" />
     </div>
@@ -20,7 +20,7 @@
           <v-card-title>Sitios por modulo</v-card-title>
           <v-card-text>
             <v-list density="compact">
-              <v-list-item v-for="module in moduleList" :key="module.key" :prepend-icon="module.icon" :title="module.label">
+              <v-list-item v-for="module in visibleNavigationModules" :key="module.key" :prepend-icon="module.icon" :title="module.label">
                 <template #append>
                   <v-chip size="small" :color="module.color" variant="tonal">{{ data.metrics.byModule[module.key] || 0 }}</v-chip>
                 </template>
@@ -49,7 +49,7 @@
 </template>
 
 <script setup>
-import { moduleList } from "../config/modules";
+import { visibleNavigationModules } from "../config/modules";
 import MetricCard from "../components/MetricCard.vue";
 import { useAppStore } from "../stores/appStore";
 import { useDataStore } from "../stores/dataStore";

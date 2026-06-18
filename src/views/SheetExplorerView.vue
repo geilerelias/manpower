@@ -4,20 +4,14 @@
       <div>
         <h1 class="text-h5 font-weight-bold">Visor de hojas</h1>
         <div class="text-body-2 text-medium-emphasis">
-          Abre todas las hojas detectadas en el spreadsheet. Las hojas sin modulo quedan disponibles solo para consulta.
+          Abre solo las 13 hojas principales y filtra duplicados exactos para evitar ruido al cargar.
         </div>
       </div>
 
       <div class="d-flex flex-wrap align-center ga-2">
-        <v-chip variant="tonal" color="secondary">
-          {{ sheets.length }} hojas
-        </v-chip>
-        <v-chip v-if="duplicates.length" variant="tonal" color="warning">
-          {{ duplicates.length }} duplicadas
-        </v-chip>
-        <v-btn color="primary" prepend-icon="mdi-magnify-scan" :loading="loading" @click="scanAll">
-          Buscar hojas
-        </v-btn>
+        <v-chip variant="tonal" color="secondary">{{ sheets.length }} hojas</v-chip>
+        <v-chip v-if="duplicates.length" variant="tonal" color="warning">{{ duplicates.length }} duplicadas</v-chip>
+        <v-btn color="primary" prepend-icon="mdi-magnify-scan" :loading="loading" @click="scanAll">Buscar hojas</v-btn>
       </div>
     </div>
 
@@ -33,7 +27,6 @@
               :items="sheetOptions"
               item-title="label"
               item-value="value"
-              item-subtitle="subtitle"
               density="comfortable"
               hide-details
               clearable
@@ -41,17 +34,7 @@
               placeholder="Busca y selecciona una hoja"
               :menu-props="{ maxHeight: '280' }"
             />
-            <v-list v-if="sheetOptions.length" density="compact" class="mt-4">
-              <v-list-item
-                v-for="item in sheetOptions"
-                :key="item.value"
-                :active="item.value === selectedSheet"
-                :title="item.label"
-                :subtitle="item.subtitle"
-                @click="selectedSheet = item.value"
-              />
-            </v-list>
-            <v-alert v-else color="info" variant="tonal" class="mt-4">
+            <v-alert v-if="!sheetOptions.length" color="info" variant="tonal" class="mt-4">
               Presiona <b>Buscar hojas</b> para cargar la informacion disponible.
             </v-alert>
           </v-card-text>
@@ -80,11 +63,14 @@
           </v-card-title>
 
           <v-card-text>
-            <v-text-field
+            <v-autocomplete
               v-model="query"
+              v-model:search="query"
+              :items="searchSuggestions"
               clearable
               density="comfortable"
               hide-details
+              hide-no-data
               prepend-inner-icon="mdi-magnify"
               label="Buscar en la hoja"
               class="mb-4"
@@ -119,31 +105,10 @@
           <v-card-title>Resumen</v-card-title>
           <v-card-text>
             <v-list density="compact">
-              <v-list-item title="Hojas" :subtitle="String(sheets.length)" prepend-icon="mdi-table-multiple" />
               <v-list-item title="Columnas" :subtitle="String(currentSheet.cols.length)" prepend-icon="mdi-table-column" />
               <v-list-item title="Filas visibles" :subtitle="String(filteredRows.length)" prepend-icon="mdi-format-list-numbered" />
               <v-list-item title="Origen" :subtitle="currentSheet.sheet" prepend-icon="mdi-google-spreadsheet" />
-              <v-list-item
-                v-if="currentSheet.aliases?.length > 1"
-                title="Aliases detectados"
-                :subtitle="currentSheet.aliases.join(' · ')"
-                prepend-icon="mdi-tag-multiple"
-              />
-            </v-list>
-          </v-card-text>
-        </v-card>
-
-        <v-card v-if="duplicates.length" border variant="flat" class="mt-4">
-          <v-card-title>Duplicados detectados</v-card-title>
-          <v-card-text>
-            <v-list density="compact">
-              <v-list-item
-                v-for="item in duplicates"
-                :key="`${item.sheet}-${item.canonical}`"
-                :title="item.sheet"
-                :subtitle="`Repite los datos de ${item.canonical}`"
-                prepend-icon="mdi-content-duplicate"
-              />
+              <v-list-item v-if="currentSheet.aliases?.length > 1" title="Aliases" :subtitle="currentSheet.aliases.join(', ')" prepend-icon="mdi-tag-multiple" />
             </v-list>
           </v-card-text>
         </v-card>
@@ -154,8 +119,8 @@
 
 <script setup>
 import { computed, onMounted, ref } from "vue";
-import { scanSheets, querySheet } from "../services/sheetsService";
 import { sheetCandidates } from "../config/modules";
+import { querySheet, scanSheets } from "../services/sheetsService";
 
 const loading = ref(false);
 const progress = ref(0);
@@ -169,10 +134,24 @@ const currentSheet = computed(() => sheets.value.find((sheet) => sheet.sheet ===
 const sheetOptions = computed(() =>
   sheets.value.map((sheet) => ({
     value: sheet.sheet,
-    label: sheet.sheet,
-    subtitle: `${sheet.rows.length} filas, ${sheet.cols.length} columnas${sheet.aliases?.length > 1 ? ` · ${sheet.aliases.length} nombres` : ""}`
+    label: sheet.sheet
   }))
 );
+
+const searchSuggestions = computed(() => {
+  const sheet = currentSheet.value;
+  if (!sheet) return [];
+
+  const values = new Set(sheet.cols);
+  sheet.rows.slice(0, 150).forEach((row) => {
+    row.forEach((cell) => {
+      const text = String(cell || "").trim();
+      if (text) values.add(text);
+    });
+  });
+
+  return Array.from(values).slice(0, 150);
+});
 
 const filteredRows = computed(() => {
   const sheet = currentSheet.value;

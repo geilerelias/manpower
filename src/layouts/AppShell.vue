@@ -2,11 +2,17 @@
   <v-layout>
     <v-navigation-drawer v-model="app.drawer" :permanent="display.mdAndUp" width="280">
       <v-list nav density="compact">
-        <v-list-item title="Manpower Telecom" subtitle="Offline First" prepend-icon="mdi-view-dashboard" to="/" />
+        <v-list-item title="Manpower Telecom" subtitle="Offline First" to="/">
+          <template #prepend>
+            <v-avatar rounded="sm" size="36">
+              <v-img src="/android-icon-192x192.png" alt="Manpower Telecom" cover />
+            </v-avatar>
+          </template>
+        </v-list-item>
         <v-list-item title="Visor de hojas" subtitle="Solo lectura" prepend-icon="mdi-google-spreadsheet" :to="{ name: 'sheet-explorer' }" />
         <v-divider class="my-2" />
         <v-list-item
-          v-for="module in moduleList"
+          v-for="module in visibleNavigationModules"
           :key="module.key"
           :title="module.label"
           :prepend-icon="module.icon"
@@ -17,13 +23,17 @@
 
     <v-app-bar color="surface" elevation="1">
       <v-app-bar-nav-icon @click="app.drawer = !app.drawer" />
-      <v-text-field
+      <v-autocomplete
         v-model="app.globalSearch"
+        v-model:search="app.globalSearch"
         class="mx-2"
+        :items="searchHints"
         density="compact"
         hide-details
+        hide-no-data
         prepend-inner-icon="mdi-magnify"
         placeholder="Buscar en todos los modulos"
+        label="Buscar"
         variant="solo-filled"
         @keyup.enter="router.push({ name: 'global-search', query: { q: app.globalSearch } })"
       />
@@ -67,10 +77,10 @@
 </template>
 
 <script setup>
-import { onMounted } from "vue";
+import { computed, onMounted } from "vue";
 import { useRouter } from "vue-router";
 import { useDisplay, useTheme } from "vuetify";
-import { moduleList } from "../config/modules";
+import { visibleNavigationModules } from "../config/modules";
 import { useAppStore } from "../stores/appStore";
 import { useDataStore } from "../stores/dataStore";
 
@@ -79,6 +89,14 @@ const data = useDataStore();
 const router = useRouter();
 const display = useDisplay();
 const theme = useTheme();
+const searchHints = computed(() => [
+  ...visibleNavigationModules.map((module) => module.label),
+  "Rechazos",
+  "FME",
+  "Sitios",
+  "Dashboard",
+  "Hojas"
+]);
 
 function toggleTheme() {
   theme.global.name.value = theme.global.current.value.dark ? "light" : "dark";

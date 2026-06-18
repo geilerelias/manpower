@@ -1,7 +1,7 @@
 import { defineStore } from "pinia";
 import { computed, ref } from "vue";
 import { db } from "../db/database";
-import { moduleList, modules } from "../config/modules";
+import { modules, visibleNavigationModules } from "../config/modules";
 import { fetchSheet } from "../services/sheetsService";
 import { groupResults, matchesRecord } from "../services/searchService";
 import { useAppStore } from "./appStore";
@@ -27,16 +27,18 @@ export const useDataStore = defineStore("data", () => {
   const loading = ref(false);
   const syncProgress = ref(0);
   const syncDone = ref(0);
-  const syncTotal = ref(moduleList.length);
+  const syncTotal = ref(visibleNavigationModules.length);
   const currentSyncSheet = ref("");
   const syncErrors = ref([]);
+  const allowedModuleKeys = new Set(visibleNavigationModules.map((module) => module.key));
 
   const metrics = computed(() => {
-    const byModule = Object.fromEntries(moduleList.map((module) => [module.key, 0]));
+    const byModule = Object.fromEntries(visibleNavigationModules.map((module) => [module.key, 0]));
     const departments = new Set();
     const municipalities = new Set();
 
     records.value.forEach((record) => {
+      if (!allowedModuleKeys.has(record.module)) return;
       byModule[record.module] = (byModule[record.module] || 0) + 1;
       const values = record.values || {};
       const dep = values.DEPARTAMENTO || values.Department;
@@ -50,11 +52,12 @@ export const useDataStore = defineStore("data", () => {
 
   const missingModuleKeys = computed(() => {
     const loadedModules = new Set(records.value.map((record) => record.module));
-    return moduleList.map((module) => module.key).filter((moduleKey) => !loadedModules.has(moduleKey));
+    return visibleNavigationModules.map((module) => module.key).filter((moduleKey) => !loadedModules.has(moduleKey));
   });
 
   async function loadLocal() {
-    records.value = await db.records.toArray();
+    const localRecords = await db.records.toArray();
+    records.value = localRecords.filter((record) => allowedModuleKeys.has(record.module));
   }
 
   async function syncAll() {
@@ -62,15 +65,15 @@ export const useDataStore = defineStore("data", () => {
     loading.value = true;
     syncProgress.value = 0;
     syncDone.value = 0;
-    syncTotal.value = moduleList.length;
+    syncTotal.value = visibleNavigationModules.length;
     currentSyncSheet.value = "";
     syncErrors.value = [];
 
     try {
       const synced = [];
 
-      for (let i = 0; i < moduleList.length; i += 1) {
-        const module = moduleList[i];
+      for (let i = 0; i < visibleNavigationModules.length; i += 1) {
+        const module = visibleNavigationModules[i];
         currentSyncSheet.value = module.sheet;
         try {
           const rows = await fetchSheet(module.sheet);
@@ -90,7 +93,7 @@ export const useDataStore = defineStore("data", () => {
           syncErrors.value.push({ module: module.key, message: error.message });
         }
         syncDone.value = i + 1;
-        syncProgress.value = Math.round(((i + 1) * 100) / moduleList.length);
+        syncProgress.value = Math.round(((i + 1) * 100) / visibleNavigationModules.length);
       }
 
       await loadLocal();
